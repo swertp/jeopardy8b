@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deutsch-Jeopardy (v2)</title>
+    <style>
+        :root {
+            --bg-color: #0d1b2a;
+            --card-bg: #1b263b;
+            --card-hover: #415a77;
+            --accent-gold: #f5cb5c;
+            --accent-blue: #38b000;
+            --accent-cyan: #4cc9f0;
+            --text-light: #f8f9fa;
+            --text-muted: #e0e1dd;
+            --border-color: #778da9;
+            --danger-color: #e63946;
+        }
+
+        body {
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-light);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            box-sizing: border-box;
+        }
+
+        h1 {
+            color: var(--accent-gold);
+            margin: 10px 0 5px 0;
+            font-size: 2.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .subtitle {
+            color: var(--text-muted);
+            margin-bottom: 25px;
+            font-size: 1.1rem;
+            text-align: center;
+        }
+
+        .action-bar {
+            width: 100%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 15px;
+        }
+
+        /* Spielbrett */
+        .board {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 12px;
+            width: 100%;
+            max-width: 1200px;
+            margin-bottom: 35px;
+        }
+
+        .category-header {
+            background-color: #0f172a;
+            color: var(--accent-cyan);
+            text-align: center;
+            padding: 15px 10px;
+            font-size: 1.15rem;
+            font-weight: bold;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 70px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            color: var(--accent-gold);
+            text-align: center;
+            padding: 25px 10px;
+            font-size: 2rem;
+            font-weight: bold;
+            cursor: pointer;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        .card:hover {
+            background-color: var(--card-hover);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.4);
+            border-color: var(--accent-gold);
+        }
+
+        .card.disabled {
+            background-color: #141d2c;
+            color: #2c3a4e;
+            border-color: #1e293b;
+            cursor: default;
+            transform: none;
+            box-shadow: none;
+        }
+
+        /* Punktestand */
+        .scoreboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            width: 100%;
+            max-width: 1200px;
+            background-color: #0f172a;
+            padding: 20px;
+            border-radius: 12px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .player {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #1e293b;
+            padding: 15px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .player-name {
+            background: transparent;
+            border: none;
+            border-bottom: 2px dashed var(--accent-cyan);
+            color: var(--text-light);
+            font-size: 1.25rem;
+            font-weight: bold;
+            text-align: center;
+            width: 90%;
+            margin-bottom: 12px;
+            padding: 3px;
+        }
+
+        .player-name:focus {
+            outline: none;
+            border-bottom-style: solid;
+            border-bottom-color: var(--accent-gold);
+        }
+
+        .score-container {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .score {
+            font-size: 2.2rem;
+            font-weight: bold;
+            min-width: 90px;
+            text-align: center;
+            font-family: monospace;
+            color: var(--text-light);
+        }
+
+        .score-btn {
+            background-color: var(--border-color);
+            color: var(--bg-color);
+            border: none;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            font-size: 1.4rem;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .score-btn:hover {
+            background-color: var(--accent-gold);
+            transform: scale(1.1);
+        }
+
+        /* Modal (Fragen-Fenster) */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(13, 27, 42, 0.98);
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        .modal-content-wrapper {
+            max-width: 900px;
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .modal-category-info {
+            font-size: 1.2rem;
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 10px;
+        }
+
+        .question-text {
+            font-size: 2.4rem;
+            line-height: 1.4;
+            margin-bottom: 40px;
+            font-weight: 600;
+        }
+
+        .answer-text {
+            font-size: 2rem;
+            color: var(--accent-gold);
+            margin-bottom: 40px;
+            display: none;
+            font-weight: bold;
+            border-top: 2px solid var(--border-color);
+            padding-top: 20px;
+            width: 100%;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin-top: 10px;
+        }
+
+        button {
+            padding: 15px 30px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            border: none;
+            border-radius: 8px;
+            background-color: var(--accent-gold);
+            color: #000;
+            font-weight: bold;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.2);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(0,0,0,0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .btn-show-answer {
+            background-color: var(--text-light);
+            color: var(--bg-color);
+            font-size: 1.3rem;
+            margin-bottom: 25px;
+        }
+
+        .btn-show-answer:hover {
+            background-color: var(--accent-cyan);
+        }
+
+        .btn-close {
+            background-color: var(--danger-color);
+            color: #fff;
+        }
+
+        .btn-close:hover {
+            background-color: #b81422;
+        }
+
+        .btn-reset {
+            background-color: #4a5768;
+            color: var(--text-light);
+            font-size: 0.95rem;
+            padding: 8px 15px;
+        }
+
+        .btn-reset:hover {
+            background-color: var(--danger-color);
+        }
+
+        .point-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            align-items: center;
+        }
+
+        .point-action-row {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            width: 100%;
+        }
+
+        .point-assign-btn {
+            background-color: #2a9d8f;
+            color: white;
+            font-size: 1rem;
+        }
+        
+        .point-assign-btn.deduct {
+            background-color: #e76f51;
+        }
+
+        .point-assign-btn:hover {
+            opacity: 0.9;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .board {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .category-header:nth-child(n+4) {
+                display: none; /* simple fallback for small screens */
+            }
+            .scoreboard {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Deutsch-Jeopardy</h1>
+    <div class="subtitle">Ein interaktives Wissensspiel für Deutsch (Rechtschreibung, Grammatik, Zitieren und mehr)</div>
+
+    <div class="action-bar">
+        <button class="btn-reset" onclick="resetGame()">Spiel zurücksetzen</button>
+    </div>
+
+    <div class="board" id="board">
+        <!-- Spalten-Header (5 Kategorien) -->
+        <div class="category-header">Groß / Klein</div>
+        <div class="category-header">das oder dass</div>
+        <div class="category-header">Kommasetzung</div>
+        <div class="category-header">Zitiertechnik</div>
+        <div class="category-header">Wortarten & Co.</div>
+
+        <!-- Reihe 100 -->
+        <div class="card" data-cat="Groß / Klein" data-val="100" onclick="openQuestion(this, 'Groß / Klein', 100, 'Groß oder klein?<br><br>„Wir treffen uns heute <strong>___ (abend)</strong>.“', '<strong>Abend</strong><br>(Nomen werden immer großgeschrieben.)')">100</div>
+        <div class="card" data-cat="das oder dass" data-val="100" onclick="openQuestion(this, 'das oder dass', 100, 'das oder dass?<br><br>„<strong>___</strong> Buch, das auf dem Tisch liegt, ist spannend.“', '<strong>Das</strong><br>(Hier ist es ein bestimmter Artikel.)')">100</div>
+        <div class="card" data-cat="Kommasetzung" data-val="100" onclick="openQuestion(this, 'Kommasetzung', 100, 'Wo fehlt hier das Komma?<br><br>„Weil es heute regnete blieben wir alle im Haus.“', 'Hinter dem Nebensatz:<br>„Weil es heute regnete<strong>,</strong> blieben wir alle im Haus.“')">100</div>
+        <div class="card" data-cat="Zitiertechnik" data-val="100" onclick="openQuestion(this, 'Zitiertechnik', 100, 'Welches Satzzeichen umschließt ein direktes (wörtliches) Zitat am Anfang und am Ende?', '<strong>Anführungszeichen</strong><br>(„...“ oder &raquo;...&laquo;)')">100</div>
+        <div class="card" data-cat="Wortarten & Co." data-val="100" onclick="openQuestion(this, 'Wortarten & Co.', 100, 'Bestimme die Wortart von „schnell“ in diesem Satz:<br><br>„Der Hund rennt sehr <strong>schnell</strong>.“', '<strong>Adverb</strong><br>(Es beschreibt, *wie* der Hund rennt. Auch als adverbial gebrauchtes Adjektiv bezeichnet.)')">100</div>
+
+        <!-- Reihe 200 -->
+        <div class="card" data-cat="Groß / Klein" data-val="200" onclick="openQuestion(this, 'Groß / Klein', 200, 'Groß oder klein?<br><br>„Er lief am <strong>___ (schnellsten)</strong> von allen.“', '<strong>schnellsten</strong><br>(Superlative mit „am“ werden kleingeschrieben, da sie wie ein Adverb funktionieren.)')">200</div>
+        <div class="card" data-cat="das oder dass" data-val="200" onclick="openQuestion(this, 'das oder dass', 200, 'das oder dass?<br><br>„Ich hoffe sehr, <strong>___</strong> du morgen pünktlich kommst.“', '<strong>dass</strong><br>(Eine unterordnende Konjunktion, die einen Nebensatz einleitet. Nicht durch „dieses“, „jenes“ oder „welches“ ersetzbar.)')">200</div>
+        <div class="card" data-cat="Kommasetzung" data-val="200" onclick="openQuestion(this, 'Kommasetzung', 200, 'Wo müssen hier Kommata gesetzt werden?<br><br>„Sie ging in die Küche um sich ein Brot zu machen.“', 'Vor der Infinitivgruppe (eingeleitet mit „um“):<br>„Sie ging in die Küche<strong>,</strong> um sich ein Brot zu machen.“')">200</div>
+        <div class="card" data-cat="Zitiertechnik" data-val="200" onclick="openQuestion(this, 'Zitiertechnik', 200, 'Wie nennt man ein Zitat, das nicht wörtlich übernommen, sondern nur sinngemäß mit eigenen Worten wiedergegeben wird?', '<strong>Indirektes Zitat</strong><br>(wird meist im Konjunktiv formuliert und ohne Anführungszeichen dargestellt.)')">200</div>
+        <div class="card" data-cat="Wortarten & Co." data-val="200" onclick="openQuestion(this, 'Wortarten & Co.', 200, 'Welcher Fall (Kasus) folgt standardsprachlich meistens nach der Präposition <strong>„wegen“</strong>?<br><br>Beispiel: „Wegen ___ (der Regen)...“', 'Der <strong>Genitiv</strong> (2. Fall)<br><br>Beispiel: „Wegen des Regens...“')">200</div>
+
+        <!-- Reihe 300 -->
+        <div class="card" data-cat="Groß / Klein" data-val="300" onclick="openQuestion(this, 'Groß / Klein', 300, 'Groß oder klein?<br><br>„Im <strong>___ (großen)</strong> und Ganzen war das Projekt ein Erfolg.“', '<strong>Großen</strong><br>(In der festen Wendung „im Großen und Ganzen“ schreibt man „Großen“ groß.)')">300</div>
+        <div class="card" data-cat="das oder dass" data-val="300" onclick="openQuestion(this, 'das oder dass', 300, 'das oder dass?<br><br>„Er kaufte sich ein Fahrrad, <strong>___</strong> extrem leicht war.“', '<strong>das</strong><br>(Es ist ein Relativpronomen, das sich auf „Fahrrad“ bezieht. Probe: „... Fahrrad, <strong>welches</strong> extrem leicht war.“)')">300</div>
+        <div class="card" data-cat="Kommasetzung" data-val="300" onclick="openQuestion(this, 'Kommasetzung', 300, 'Muss in diesem Satz zwingend ein Komma stehen?<br><br>„Er mag grüne Äpfel und sie bevorzugt reife Birnen.“', '<strong>Nein, es ist optional.</strong><br>(Bei zwei mit „und“ oder „oder“ verbundenen Hauptsätzen kann zur besseren Gliederung ein Komma gesetzt werden, es ist aber kein Muss.)')">300</div>
+        <div class="card" data-cat="Zitiertechnik" data-val="300" onclick="openQuestion(this, 'Zitiertechnik', 300, 'Welches Kürzel setzt man in der wissenschaftlichen Quellenangabe vor das Buch/den Autor, wenn es sich um ein indirektes Zitat handelt?', '<strong>vgl.</strong><br>(Abkürzung für „vergleiche“)')">300</div>
+        <div class="card" data-cat="Wortarten & Co." data-val="300" onclick="openQuestion(this, 'Wortarten & Co.', 300, 'Bestimme die Zeitform (Tempus):<br><br>„Wir waren gestern schon früh im Kino gewesen.“', '<strong>Plusquamperfekt</strong><br>(Vorvergangenheit)')">300</div>
+
+        <!-- Reihe 400 -->
+        <div class="card" data-cat="Groß / Klein" data-val="400" onclick="openQuestion(this, 'Groß / Klein', 400, 'Groß oder klein?<br><br>„Sie hat heute etwas ganz <strong>___ (überragendes)</strong> geleistet.“', '<strong>Überragendes</strong><br>(Das Adjektiv wird nach unbestimmten Pronomen wie „etwas“, „nichts“, „viel“ substantiviert und großgeschrieben.)')">400</div>
+        <div class="card" data-cat="das oder dass" data-val="400" onclick="openQuestion(this, 'das oder dass', 400, 'das oder dass? Setze beide Wörter richtig ein:<br><br>„<strong>___ ___</strong> ein Fehler war, wusste er damals noch nicht.“', '1. <strong>Dass</strong> (Konjunktion)<br>2. <strong>das</strong> (Demonstrativ- oder Relativpronomen)<br><br>Satz: „<strong>Dass das</strong> ein Fehler war...“')">400</div>
+        <div class="card" data-cat="Kommasetzung" data-val="400" onclick="openQuestion(this, 'Kommasetzung', 400, 'Setze alle notwendigen Kommata:<br><br>„Die Schülerin die gestern krankheitsbedingt fehlte hat heute ein ärztliches Attest abgegeben.“', 'Zwei Kommata (um den Relativsatz abzugrenzen):<br><br>„Die Schülerin<strong>,</strong> die gestern krankheitsbedingt fehlte<strong>,</strong> hat heute ein ärztliches Attest abgegeben.“')">400</div>
+        <div class="card" data-cat="Zitiertechnik" data-val="400" onclick="openQuestion(this, 'Zitiertechnik', 400, 'Wie kennzeichnet man eine bewusste Auslassung von Wörtern oder Satzteilen innerhalb eines wörtlichen Zitats korrekt?', 'Mit <strong>eckigen Klammern und drei Punkten</strong>:<br><br><strong>[...]</strong>')">400</div>
+        <div class="card" data-cat="Wortarten & Co." data-val="400" onclick="openQuestion(this, 'Wortarten & Co.', 400, 'Wandle die folgende Aussage in die indirekte Rede um (Konjunktiv I):<br><br>Lina sagt: „Ich gehe heute Nachmittag alleine in die Bibliothek.“', 'Lina sagt, sie <strong>gehe</strong> heute Nachmittag alleine in die Bibliothek.<br>(„gehe“ ist der Konjunktiv I von „gehen“)')">400</div>
+    </div>
+
+    <!-- Scoreboard -->
+    <div class="scoreboard">
+        <div class="player">
+            <input type="text" class="player-name" id="name-1" value="Gruppe 1" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(1, -50)">-</button>
+                <div class="score" id="score-1">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(1, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-2" value="Gruppe 2" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(2, -50)">-</button>
+                <div class="score" id="score-2">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(2, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-3" value="Gruppe 3" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(3, -50)">-</button>
+                <div class="score" id="score-3">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(3, 50)">+</button>
+            </div>
+        </div>
+        <div class="player">
+            <input type="text" class="player-name" id="name-4" value="Gruppe 4" onchange="saveState()">
+            <div class="score-container">
+                <button class="score-btn" onclick="adjustScoreDirectly(4, -50)">-</button>
+                <div class="score" id="score-4">0</div>
+                <button class="score-btn" onclick="adjustScoreDirectly(4, 50)">+</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal für Fragen-Anzeige -->
+    <div class="modal" id="modal">
+        <div class="modal-content-wrapper">
+            <div class="modal-category-info" id="modal-category-title">KATEGORIE - 100 PUNKTE</div>
+            <div class="question-text" id="modal-question">Lade Frage...</div>
+            <div class="answer-text" id="modal-answer">Lade Antwort...</div>
+            
+            <button class="btn-show-answer" id="btn-show-answer" onclick="showAnswer()">Antwort anzeigen</button>
+            
+            <div class="point-actions" id="scoring-controls" style="display: none;">
+                <p style="margin: 0; color: var(--text-muted); font-size: 0.95rem;">Wähle die Gruppe aus, die die Punkte erhält oder abgezogen bekommt:</p>
+                
+                <div class="point-action-row">
+                    <button class="point-assign-btn" id="assign-btn-1" onclick="awardPoints(1)">+ Pkt an <span class="grp-name-1">G1</span></button>
+                    <button class="point-assign-btn" id="assign-btn-2" onclick="awardPoints(2)">+ Pkt an <span class="grp-name-2">G2</span></button>
+                    <button class="point-assign-btn" id="assign-btn-3" onclick="awardPoints(3)">+ Pkt an <span class="grp-name-3">G3</span></button>
+                    <button class="point-assign-btn" id="assign-btn-4" onclick="awardPoints(4)">+ Pkt an <span class="grp-name-4">G4</span></button>
+                </div>
+
+                <div class="point-action-row">
+                    <button class="point-assign-btn deduct" id="deduct-btn-1" onclick="deductPoints(1)">- Pkt für <span class="grp-name-1">G1</span></button>
+                    <button class="point-assign-btn deduct" id="deduct-btn-2" onclick="deductPoints(2)">- Pkt für <span class="grp-name-2">G2</span></button>
+                    <button class="point-assign-btn deduct" id="deduct-btn-3" onclick="deductPoints(3)">- Pkt für <span class="grp-name-3">G3</span></button>
+                    <button class="point-assign-btn deduct" id="deduct-btn-4" onclick="deductPoints(4)">- Pkt für <span class="grp-name-4">G4</span></button>
+                </div>
+
+                <button class="btn-close" onclick="closeModal(true)" style="margin-top: 15px;">Keine Punkte vergeben & schließen</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentPoints = 0;
+        let currentCard = null;
+        let scores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+
+        // Bei Laden des Spiels versuchen, gespeicherten Zustand zu laden
+        window.onload = function() {
+            loadState();
+        };
+
+        function openQuestion(cardElement, category, points, question, answer) {
+            if (cardElement.classList.contains('disabled')) return;
+
+            currentCard = cardElement;
+            currentPoints = points;
+
+            document.getElementById('modal-category-title').innerText = `${category} — ${points} Punkte`;
+            document.getElementById('modal-question').innerHTML = question;
+            document.getElementById('modal-answer').innerHTML = answer;
+            
+            document.getElementById('modal-answer').style.display = 'none';
+            document.getElementById('btn-show-answer').style.display = 'block';
+            document.getElementById('scoring-controls').style.display = 'none';
+
+            // Gruppennamen auf den Buttons im Modal anpassen
+            for (let i = 1; i <= 4; i++) {
+                const name = document.getElementById('name-' + i).value || `Gruppe ${i}`;
+                document.querySelectorAll('.grp-name-' + i).forEach(el => {
+                    el.innerText = name;
+                });
+            }
+
+            document.getElementById('modal').style.display = 'flex';
+        }
+
+        function showAnswer() {
+            document.getElementById('modal-answer').style.display = 'block';
+            document.getElementById('btn-show-answer').style.display = 'none';
+            document.getElementById('scoring-controls').style.display = 'flex';
+        }
+
+        function awardPoints(playerNumber) {
+            scores[playerNumber] += currentPoints;
+            updateScoreboardView();
+            saveState();
+            closeModal(true);
+        }
+
+        function deductPoints(playerNumber) {
+            scores[playerNumber] -= currentPoints;
+            updateScoreboardView();
+            saveState();
+            closeModal(true);
+        }
+
+        function adjustScoreDirectly(playerNumber, amount) {
+            scores[playerNumber] += amount;
+            updateScoreboardView();
+            saveState();
+        }
+
+        function closeModal(markAsDisabled = false) {
+            document.getElementById('modal').style.display = 'none';
+            if (markAsDisabled && currentCard) {
+                currentCard.classList.add('disabled');
+                saveState();
+            }
+        }
+
+        function updateScoreboardView() {
+            for (let i = 1; i <= 4; i++) {
+                document.getElementById('score-' + i).innerText = scores[i];
+            }
+        }
+
+        function saveState() {
+            localStorage.setItem('jeopardy_scores_v2', JSON.stringify(scores));
+            
+            // Namen speichern
+            const names = [];
+            for (let i = 1; i <= 4; i++) {
+                names.push(document.getElementById('name-' + i).value);
+            }
+            localStorage.setItem('jeopardy_names_v2', JSON.stringify(names));
+
+            // Deaktivierte Karten speichern anhand von data-cat und data-val
+            const disabledCards = [];
+            document.querySelectorAll('.card').forEach((card, index) => {
+                if (card.classList.contains('disabled')) {
+                    disabledCards.push(index);
+                }
+            });
+            localStorage.setItem('jeopardy_disabled_v2', JSON.stringify(disabledCards));
+        }
+
+        function loadState() {
+            const savedScores = localStorage.getItem('jeopardy_scores_v2');
+            if (savedScores) {
+                scores = JSON.parse(savedScores);
+                updateScoreboardView();
+            }
+
+            const savedNames = localStorage.getItem('jeopardy_names_v2');
+            if (savedNames) {
+                const names = JSON.parse(savedNames);
+                for (let i = 1; i <= 4; i++) {
+                    if (names[i - 1]) {
+                        document.getElementById('name-' + i).value = names[i - 1];
+                    }
+                }
+            }
+
+            const savedDisabled = localStorage.getItem('jeopardy_disabled_v2');
+            if (savedDisabled) {
+                const disabledIndices = JSON.parse(savedDisabled);
+                const cards = document.querySelectorAll('.card');
+                disabledIndices.forEach(index => {
+                    if (cards[index]) {
+                        cards[index].classList.add('disabled');
+                    }
+                });
+            }
+        }
+
+        function resetGame() {
+            if (confirm('Bist du sicher, dass du das gesamte Spiel zurücksetzen möchtest? Alle Punkte und aufgedeckten Fragen gehen verloren.')) {
+                localStorage.removeItem('jeopardy_scores_v2');
+                localStorage.removeItem('jeopardy_names_v2');
+                localStorage.removeItem('jeopardy_disabled_v2');
+                
+                scores = { 1: 0, 2: 0, 3: 0, 4: 0 };
+                updateScoreboardView();
+                
+                for (let i = 1; i <= 4; i++) {
+                    document.getElementById('name-' + i).value = `Gruppe ${i}`;
+                }
+
+                document.querySelectorAll('.card').forEach(card => {
+                    card.classList.remove('disabled');
+                });
+            }
+        }
+    </script>
+</body>
+</html>
